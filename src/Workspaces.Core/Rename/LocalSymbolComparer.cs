@@ -1,5 +1,6 @@
 ﻿// Copyright (c) .NET Foundation and Contributors. Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Microsoft.CodeAnalysis;
@@ -46,7 +47,15 @@ internal sealed class LocalSymbolComparer : IComparer<ISymbol>
                 }
             }
 
-            return x.Locations[0].SourceSpan.Start.CompareTo(y.Locations[0].SourceSpan.Start);
+            int startDiff = x.Locations[0].SourceSpan.Start.CompareTo(y.Locations[0].SourceSpan.Start);
+            if (startDiff != 0)
+                return startDiff;
+
+            int endDiff = x.Locations[0].SourceSpan.End.CompareTo(y.Locations[0].SourceSpan.End);
+            if (endDiff != 0)
+                return endDiff;
+
+            return StringComparer.Ordinal.Compare(x.Name, y.Name);
         }
 
         return diff;

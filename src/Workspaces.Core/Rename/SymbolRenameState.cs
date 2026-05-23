@@ -282,7 +282,8 @@ internal class SymbolRenameState
             SemanticModel semanticModel = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
 
             foreach (SyntaxReference syntaxReference in grouping
-                .OrderByDescending(f => f.Span.Start))
+                .OrderByDescending(f => f.Span.Start)
+                .ThenByDescending(f => f.Span.End))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -292,8 +293,18 @@ internal class SymbolRenameState
                 HashSet<int>? localSymbolIndexes = null;
                 int i = 0;
 
-                foreach (ISymbol symbol in findSymbolService.FindLocalSymbols(node, semanticModel, cancellationToken)
-                    .OrderBy(f => f, LocalSymbolComparer.Instance))
+                var locals = findSymbolService.FindLocalSymbols(node, semanticModel, cancellationToken)
+                    .Where(f => f.Locations.Length > 0)
+                    .ToList();
+                locals.Sort((x, y) =>
+                {
+                    int c = x.Locations[0].SourceSpan.Start.CompareTo(y.Locations[0].SourceSpan.Start);
+                    if (c != 0) return c;
+                    c = x.Locations[0].SourceSpan.End.CompareTo(y.Locations[0].SourceSpan.End);
+                    if (c != 0) return c;
+                    return StringComparer.Ordinal.Compare(x.Name, y.Name);
+                });
+                foreach (ISymbol symbol in locals)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
